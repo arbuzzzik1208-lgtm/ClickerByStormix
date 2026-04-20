@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Кликер — чёрная кнопка</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #f5f7fc 0%, #e9eef4 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', sans-serif;
+        }
+
+        /* карточка кликера — минималистичный центр */
+        .clicker-card {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(2px);
+            border-radius: 64px;
+            padding: 2rem 2rem 1.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.02);
+            text-align: center;
+            width: 320px;
+            max-width: 88vw;
+            transition: all 0.2s ease;
+        }
+
+        /* главный счётчик */
+        .counter {
+            font-size: 5.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #1e2b3a, #0f1a24);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+            font-feature-settings: "tnum";
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* чёрная кнопка — строгая, без лишнего */
+        .click-btn {
+            background-color: #000000;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            padding: 1.25rem 0;
+            border-radius: 120px;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: white;
+            font-family: inherit;
+            transition: transform 0.1s cubic-bezier(0.2, 0.9, 0.4, 1.1), background-color 0.2s, box-shadow 0.15s;
+            box-shadow: 0 12px 22px -8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+            text-transform: uppercase;
+            margin-bottom: 2rem;
+        }
+
+        /* Тактильный отклик при нажатии */
+        .click-btn:active {
+            transform: scale(0.96);
+            background-color: #1a1a1a;
+            box-shadow: 0 5px 12px -4px black;
+            transition: transform 0.03s;
+        }
+
+        /* фокус только для клавиатуры, без оранжевой обводки (но доступно) */
+        .click-btn:focus-visible {
+            outline: 3px solid #2c7da0;
+            outline-offset: 3px;
+            background-color: #111;
+        }
+
+        /* нижняя подпись @wromly */
+        .signature {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #2c3e44;
+            background: rgba(0,0,0,0.03);
+            display: inline-block;
+            padding: 0.35rem 1rem;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+            letter-spacing: 0.3px;
+            transition: opacity 0.2s;
+        }
+
+        .signature a {
+            text-decoration: none;
+            color: #0b2b33;
+            font-weight: 600;
+            background: linear-gradient(120deg, #1f2e36, #0e2a2f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        /* лёгкая анимация при клике на счётчик (мигание) */
+        .counter-flash {
+            animation: pulse 0.2s ease-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.9; text-shadow: 0 0 0px white;}
+            50% { transform: scale(1.08); opacity: 1; text-shadow: 0 0 6px rgba(0,0,0,0.2);}
+            100% { transform: scale(1); opacity: 1;}
+        }
+
+        /* адаптивность для маленьких экранов */
+        @media (max-width: 480px) {
+            .clicker-card {
+                padding: 1.5rem 1.2rem 1rem;
+                border-radius: 48px;
+            }
+            .counter {
+                font-size: 4rem;
+            }
+            .click-btn {
+                font-size: 1.6rem;
+                padding: 1rem 0;
+            }
+        }
+
+        /* убираем стандартный outline при мыши, но оставляем для клавиатуры */
+        .click-btn {
+            outline: none;
+        }
+
+        /* подпись всегда снизу */
+        footer {
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+<div class="clicker-card">
+    <!-- отображение количества кликов -->
+    <div class="counter" id="clickCounterDisplay">0</div>
+
+    <!-- чёрная кнопка клика -->
+    <button class="click-btn" id="clickButton">КЛИК</button>
+
+    <!-- нижняя строка с @wromly -->
+    <footer>
+        <div class="signature">
+            ⚡ <span>@wromly</span>
+        </div>
+    </footer>
+</div>
+
+<script>
+    (function() {
+        // --- состояние кликера
+        let clickCount = 0;
+
+        // --- DOM элементы
+        const counterDisplay = document.getElementById('clickCounterDisplay');
+        const clickButton = document.getElementById('clickButton');
+
+        // --- функция обновления интерфейса (число + лёгкая анимация)
+        function updateCounterUI() {
+            // обновляем текст счётчика
+            counterDisplay.innerText = clickCount;
+
+            // добавляем визуальный эффект "вспышки" для отклика
+            counterDisplay.classList.add('counter-flash');
+            // удаляем класс после завершения анимации, чтобы можно было повторно запустить
+            setTimeout(() => {
+                counterDisplay.classList.remove('counter-flash');
+            }, 200);
+        }
+
+        // --- обработчик клика по кнопке (увеличивает счётчик)
+        function handleClick() {
+            // инкремент
+            clickCount++;
+            // обновляем отображение
+            updateCounterUI();
+
+            // небольшая тактильная вибрация если поддерживается (опционально, но улучшает опыт)
+            if (window.navigator && window.navigator.vibrate) {
+                // лёгкая вибрация 10ms, не навязчиво
+                window.navigator.vibrate(10);
+            }
+        }
+
+        // --- дополнительная защита от случайного быстрого множественного срабатывания?
+        // стандартное событие click обрабатывается корректно, дополнительных ограничений нет.
+        // привязываем обработчик
+        clickButton.addEventListener('click', handleClick);
+
+        // --- также добавим поддержку клавиатуры: при фокусе на кнопке и нажатии пробел / enter
+        // это уже встроено в нативные кнопки, но просто убедимся, что поведение по умолчанию не ломается.
+        // --- Инициализация: счётчик равен 0, всё готово.
+        // Доп. эстетика: при загрузке показываем 0, но без лишней анимации.
+
+        // ---- МИКРО-ФИЧА: анимация приветствия через консоль (скромно)
+        console.log("Кликер загружен | чёрная кнопка | by @wromly");
+
+        // Если нужно предотвратить контекстное меню на кнопке (для чистоты)
+        clickButton.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            return false;
+        });
+
+        // также блокируем выделение текста на счётчике, чтобы не мешало эстетике
+        counterDisplay.style.userSelect = 'none';
+    })();
+</script>
+</body>
+  </html>
